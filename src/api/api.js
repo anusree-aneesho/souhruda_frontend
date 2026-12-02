@@ -1095,3 +1095,8 @@ export async function createFollowUpApi(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// ── Sidebar ──────────────────────────────────────
+export async function getSidebarCountsApi() {
+  return request("/sidebar-counts");
+}

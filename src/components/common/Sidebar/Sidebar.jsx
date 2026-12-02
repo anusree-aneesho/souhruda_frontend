@@ -7,6 +7,7 @@ import SidebarNavDropdown from "./SidebarNavDropdown";
 import ConfirmModal from "../Modal/ConfirmModal";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../../Context/AuthContext";
+import useSidebarCounts from "../../../hooks/useSidebarCounts"; // adjust path to where you create the hook
 import { REPORT_CATEGORIES } from "../../Reports/reportConfig";
 import { LogOut } from "lucide-react";
 import {
@@ -89,6 +90,20 @@ export default function Sidebar() {
   const { pathname, search } = useLocation();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
+  // Counts come from the database via one lightweight endpoint, e.g.
+  // { followUpsOverdue, pendingResults, homeCollectionsUnassigned }.
+  // The hook should return zeros while loading or on error so no badge shows.
+  const counts = useSidebarCounts();
+
+  // Badge = items that need action, not totals. Hidden automatically at 0
+  // (SidebarNavItem renders the badge only when the count is above 0).
+  // danger = overdue / deadline risk, warning = needs action but not late.
+  const badgeByPath = {
+    "/follow-ups": { badge: counts?.followUpsOverdue ?? 0, badgeTone: "danger" },
+    "/lab-orders": { badge: counts?.pendingResults ?? 0, badgeTone: "warning" },
+    "/home-collection": { badge: counts?.homeCollectionsUnassigned ?? 0, badgeTone: "danger" },
+  };
+
   const fromDashboard =
     pathname.startsWith("/lab-orders") &&
     new URLSearchParams(search).get("from") === "dashboard";
@@ -122,6 +137,7 @@ export default function Sidebar() {
           <SidebarNavItem
             key={item.path}
             {...item}
+            {...badgeByPath[item.path]}
             forceActive={fromDashboard ? item.path === "/" : undefined}
           />
         ))}

@@ -1,29 +1,9 @@
 // src/components/common/AiLabAssistant/ChatMessage.jsx
 import { Link, useNavigate } from "react-router-dom";
-import { User } from "lucide-react";
-import LabBotIcon from "./Labboticon";
-import { renderBold, renderDataTables } from "./assistantUtils";
+import { cleanBotText, renderBold, renderDataTables } from "./assistantUtils";
 import Attachments from "./Attachments";
 import MessageFeedback from "./MessageFeedback";
 import { formatMessageStamp } from "./time";
-
-function getUserInitials() {
-  try {
-    const raw = localStorage.getItem("souhruda_auth_user");
-    const name = raw ? JSON.parse(raw)?.name : null;
-    if (name) {
-      return name
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
-        .join("");
-    }
-  } catch {
-    // Fall through to the generic avatar.
-  }
-  return null;
-}
 
 function resolveNavigationUrl(rawUrl) {
   if (!rawUrl) return { isInternal: true, path: "/" };
@@ -99,7 +79,7 @@ export default function ChatMessage({
   const contentLines = [];
   const linkRegex = /\[(.*?)\]\((.*?)\)/g;
 
-  const lines = (text || "").split("\n");
+  const lines = (role === "bot" ? cleanBotText(text, response?.data) : text || "").split("\n");
   let quickActionFound = false;
 
   for (const line of lines) {
@@ -193,29 +173,15 @@ export default function ChatMessage({
   });
 
   const stamp = formatMessageStamp(createdAt);
-  const initials = getUserInitials();
 
   return (
-    <div className={`flex w-full gap-2 ${isBot ? "flex-row justify-start" : "flex-row-reverse justify-start"}`}>
-      <div
-        className={`mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-          isBot ? "bg-teal-50 text-teal-600" : "bg-gray-200 text-gray-600"
-        }`}
-        title={isBot ? "LabAgent" : "You"}
-      >
-        {isBot ? <LabBotIcon size={16} /> : initials ? (
-          <span className="text-[10px] font-bold">{initials}</span>
-        ) : (
-          <User size={14} />
-        )}
-      </div>
-
+    <div className={`flex w-full ${isBot ? "justify-start" : "justify-end"}`}>
       <div className={`flex max-w-[85%] min-w-0 flex-col ${isBot ? "items-start" : "items-end"}`}>
         <div
-          className={`rounded-lg px-3 py-2 text-sm ${
+          className={`rounded-2xl px-3.5 py-2.5 text-sm ${
             isBot
-              ? "bg-gray-100 text-gray-800 rounded-tl-none"
-              : "bg-teal-600 text-white rounded-tr-none"
+              ? "border border-gray-200 bg-white text-gray-800 shadow-sm"
+              : "bg-teal-600 text-white"
           }`}
         >
           {textElements}

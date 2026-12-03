@@ -103,24 +103,28 @@ const renderTable = (title, items, columns) => {
       .map((k) => ({ key: k, label: toTitleCase(k) }));
 
   return (
-    <div className="mt-2 rounded-lg border border-gray-200">
-      <div className="border-b border-gray-200 bg-gray-50 px-3 py-2 text-xs font-bold text-gray-700">
+    <div className="mt-2 overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <div className="border-b border-gray-200 bg-gray-50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
         {title} ({items.length})
       </div>
-      <div className="assist-tbl-wrap">
-        <table className="assist-tbl">
+      <div className="max-w-full overflow-x-auto">
+        <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr>
+            <tr className="border-b border-gray-200 bg-gray-50/60">
               {cols.map((c) => (
-                <th key={c.key}>{c.label}</th>
+                <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold text-gray-600">
+                  {c.label}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {items.map((item, idx) => (
-              <tr key={item.id ?? idx}>
+              <tr key={item.id ?? idx} className="border-b border-gray-100 last:border-0">
                 {cols.map((c) => (
-                  <td key={c.key}>{renderCell(c.key, item[c.key])}</td>
+                  <td key={c.key} className="whitespace-nowrap px-3 py-2 text-gray-800">
+                    {renderCell(c.key, item[c.key])}
+                  </td>
                 ))}
               </tr>
             ))}
@@ -146,11 +150,41 @@ const renderDataTables = (data) => {
       {data.branches?.length > 0 && renderTable("Laboratory Branches", data.branches)}
       {data.lab_settings?.length > 0 && renderTable("Lab Settings", data.lab_settings)}
       {data.gst_settings?.length > 0 && renderTable("GST Configuration", data.gst_settings)}
-      {data.tests?.length > 0 && renderTable("Lab Tests Master Data", data.tests)}
       {data.categories?.length > 0 && renderTable("Test Categories", data.categories)}
       {data.packages?.length > 0 && renderTable("Test Packages", data.packages)}
     </>
   );
+};
+
+// Keeps only the direct answer when a data table is shown below the message:
+// drops bullet lines that repeat table rows, and sentences about reports/PDFs
+// when no report table exists (e.g. "no diagnostic reports available").
+const TABLE_KEYS = ["patients", "reports", "orders", "results", "doctors", "collections", "followups"];
+
+const cleanBotText = (text, data) => {
+  if (!text || !data) return text || "";
+  const tableKey = TABLE_KEYS.find((k) => Array.isArray(data[k]) && data[k].length > 0);
+  if (!tableKey) return text;
+  const hasReports = Array.isArray(data.reports) && data.reports.length > 0;
+  const out = [];
+  for (const raw of text.split("\n")) {
+    const t = raw.trim();
+    if (!t) continue;
+    if (/^(nav:|\u26A1|\[)/i.test(t) || t.includes("Quick Action")) {
+      out.push(raw);
+      continue;
+    }
+    if (/^[-\u2022*]\s/.test(t)) continue;
+    let line = raw;
+    if (!hasReports) {
+      line = line.split(/(?<=[.!?])\s+/).filter((sent) => !/report|pdf/i.test(sent)).join(" ");
+    }
+    if (line.trim()) out.push(line);
+  }
+  if (!out.some((l) => !/^(nav:|\u26A1|\[)/i.test(l.trim()))) {
+    out.unshift(`Found ${data[tableKey].length} record(s).`);
+  }
+  return out.join("\n");
 };
 
 const renderBold = (txt, keyPrefix) => {
@@ -163,4 +197,4 @@ const renderBold = (txt, keyPrefix) => {
   return nodes;
 };
 
-export { PATIENT_COLUMNS, REPORT_COLUMNS, formatBytes, renderBold, renderDataTables, renderTable };
+export { cleanBotText, PATIENT_COLUMNS, REPORT_COLUMNS, formatBytes, renderBold, renderDataTables, renderTable };

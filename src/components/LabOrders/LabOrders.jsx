@@ -74,6 +74,8 @@ function mapOrder(o, gstRate = 0) {
       : "",
     bill: Number(grandTotal || 0).toFixed(2),
     rawStatus: o.status,
+    // Paid / Unpaid tag in the Payment column
+    paymentStatus: o.payment_status,
     items: o.items || [],
     isHomeCollection: Boolean(o.home_collection_id),
   };

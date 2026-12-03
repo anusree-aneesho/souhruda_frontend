@@ -15,6 +15,7 @@ export default function LabOrdersTable({ orders, onOpen, canOpen = () => true })
             <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">STATUS</th>
             <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">DATE</th>
             <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">BILL</th>
+            <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">PAYMENT</th>
             <th></th>
           </tr>
         </thead>

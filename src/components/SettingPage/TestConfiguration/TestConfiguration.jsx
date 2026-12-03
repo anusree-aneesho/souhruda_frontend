@@ -1,5 +1,6 @@
 // src/components/SettingPage/TestConfiguration/TestConfiguration.jsx
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Package2, Stethoscope, Tag } from "lucide-react";
 import TestPackage from "./TestPackage";
 import Doctors from "./Doctors";
@@ -23,18 +24,32 @@ const TABS = [
 export default function TestConfiguration() {
   const { user } = useAuth();
   const role = user?.role;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramTab = searchParams.get("tab");
 
   const visibleTabs = useMemo(
     () => TABS.filter((t) => !t.allowedRoles || t.allowedRoles.includes(role)),
     [role]
   );
 
-  const [activeTab, setActiveTab] = useState(visibleTabs[0]?.key);
+  // ?tab=doctors (e.g. from the assistant's Doctor Directory link) opens that tab,
+  // but only if this role is allowed to see it.
+  const [activeTab, setActiveTab] = useState(
+    visibleTabs.some((t) => t.key === paramTab) ? paramTab : visibleTabs[0]?.key
+  );
+
+  useEffect(() => {
+    if (visibleTabs.some((t) => t.key === paramTab)) setActiveTab(paramTab);
+  }, [paramTab, visibleTabs]);
+
+  const selectTab = (key) => {
+    setActiveTab(key);
+    setSearchParams({ tab: key }, { replace: true });
+  };
 
   // Fall back to the first allowed tab if the active one isn't permitted
-  const ActivePanel = (
-    visibleTabs.find((t) => t.key === activeTab) ?? visibleTabs[0]
-  )?.Component;
+  const currentTab = visibleTabs.find((t) => t.key === activeTab) ?? visibleTabs[0];
+  const ActivePanel = currentTab?.Component;
 
   const canSeePricing = visibleTabs.some((t) => t.key === "test-price");
 
@@ -53,9 +68,9 @@ export default function TestConfiguration() {
         {visibleTabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
-            onClick={() => setActiveTab(key)}
+            onClick={() => selectTab(key)}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === key
+              currentTab?.key === key
                 ? "bg-teal-600 text-white"
                 : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
             }`}

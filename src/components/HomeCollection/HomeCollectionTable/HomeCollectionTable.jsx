@@ -16,7 +16,6 @@ export default function HomeCollectionTable({ requests, onCancelled, canOpen = (
             <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">PAYMENT</th>
             <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">TECHNICIAN</th>
             <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">STATUS</th>
-            <th className="pb-2 text-xs font-medium text-gray-400 tracking-wide">CANCEL</th>
             <th></th>
           </tr>
         </thead>

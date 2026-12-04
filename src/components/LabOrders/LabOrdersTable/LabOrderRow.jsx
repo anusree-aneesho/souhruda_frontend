@@ -20,7 +20,7 @@ function PaymentTag({ paymentStatus, cancelled }) {
       {paid ? "Paid" : "Unpaid"}
     </span>
   );
-}
+} 
 
 // canOpen=false dims and disables the Open button (e.g. front office on non-completed orders).
 export default function LabOrderRow({ orderId, patient, regNo, tests, status, date, bill, rawStatus, testNames, paymentStatus, onOpen, canOpen = true }) {

@@ -51,7 +51,7 @@ export default function TestRow({ test, onEdit, onRemove, onViewRange, onOpenGro
       </td>
       <td className="py-3 text-sm text-gray-900">₹{Number(test.price).toFixed(2)}</td>
       <td className="py-3 text-sm text-gray-500">
-        {hasFollowup ? `${test.followupWeeks}w` : <span className="text-gray-300">—</span>}
+        {hasFollowup ? `${test.followupWeeks} ${Number(test.followupWeeks) === 1 ? "week" : "weeks"}` : <span className="text-gray-300">—</span>}
       </td>
       <td className="py-3 text-right">
         {canManage && (

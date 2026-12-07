@@ -36,7 +36,7 @@ export default function TestCard({ test, onEdit, onRemove, onViewRange, onOpenGr
         )}
       </p>
       <p className="text-xs text-gray-500">
-        Follow-up: {hasFollowup ? `${test.followupWeeks} week${test.followupWeeks === 1 ? "" : "s"}` : <span className="text-gray-300">Not set</span>}
+        Follow-up: {hasFollowup ? `${test.followupWeeks} ${Number(test.followupWeeks) === 1 ? "week" : "weeks"}` : <span className="text-gray-300">Not set</span>}
       </p>
       {canManage && (
         <div className="flex items-center gap-4 pt-1">

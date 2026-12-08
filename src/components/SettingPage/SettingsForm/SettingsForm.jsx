@@ -9,6 +9,20 @@ import SignatoriesSection from "./SignatoriesSection";
 import { MAX_LOCATION_ACCURACY_M, SIGNATORY_SLOTS } from "./writeOnceFields";
 import AlertModal from "../../common/Modal/AlertModal";
 
+// Phone numbers are stored as "+91 9876543210". Accepts 10 digits, 0 + 10 digits,
+// 91 + 10 digits or an already formatted number; anything else is left as typed
+// so validation can flag it.
+function formatPhone(value) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  let local = digits;
+  if (digits.length === 12 && digits.startsWith("91")) local = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("0")) local = digits.slice(1);
+  return local.length === 10 ? `+91 ${local}` : value;
+}
+
+const PHONE_PATTERN = /^\+91 \d{10}$/;
+const PHONE_FORMAT_MESSAGE = "Enter as +91 followed by 10 digits, e.g. +91 9876543210.";
+
 function validate(formData) {
   const errors = {};
 
@@ -37,14 +51,14 @@ function validate(formData) {
 
   if (!formData.whatsappNumber) {
     errors.whatsappNumber = "WhatsApp number is required.";
-  } else if (!/^\+?[0-9\s]{10,15}$/.test(formData.whatsappNumber)) {
-    errors.whatsappNumber = "Enter a valid WhatsApp number.";
+  } else if (!PHONE_PATTERN.test(formData.whatsappNumber)) {
+    errors.whatsappNumber = PHONE_FORMAT_MESSAGE;
   }
 
   if (!formData.phone) {
     errors.phone = "Phone number is required.";
-  } else if (!/^[0-9\s\-+()]{7,20}$/.test(formData.phone)) {
-    errors.phone = "Enter a valid phone number.";
+  } else if (!PHONE_PATTERN.test(formData.phone)) {
+    errors.phone = PHONE_FORMAT_MESSAGE;
   }
 
   if (!formData.email) {
@@ -168,8 +182,8 @@ export default function SettingsForm({ branchId = null, branchName = "", onSaved
           pincode: s.pincode || "",
           regNoPrefix: s.reg_no_prefix || "",
           orderNoStart: s.order_no_start ?? "",
-          whatsappNumber: s.whatsapp_number || "",
-          phone: s.phone || "",
+          whatsappNumber: formatPhone(s.whatsapp_number || ""),
+          phone: formatPhone(s.phone || ""),
           email: s.email || "",
           website: s.website || "",
           licenseNo: s.license_no || "",
@@ -254,7 +268,15 @@ export default function SettingsForm({ branchId = null, branchName = "", onSaved
 
     setError("");
 
-    const errors = validate(formData);
+    // Tidy the phone numbers into "+91 XXXXXXXXXX" before checking them.
+    const data = {
+      ...formData,
+      phone: formatPhone(formData.phone),
+      whatsappNumber: formatPhone(formData.whatsappNumber),
+    };
+    setFormData(data);
+
+    const errors = validate(data);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       const errorCount = Object.keys(errors).length;
@@ -287,34 +309,36 @@ export default function SettingsForm({ branchId = null, branchName = "", onSaved
       return;
     }
 
-    await saveSettings();
+    await saveSettings(data);
   }
 
-  async function saveSettings() {
+  // `data` is the tidied form values from handleSubmit; the lock-confirm popup
+  // calls this later, after the form state has already been updated.
+  async function saveSettings(data = formData) {
     setError("");
     setSaving(true);
 
     try {
       await updateSettingsApi(
         {
-          lab_name: formData.labName,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          pincode: formData.pincode,
-          reg_no_prefix: formData.regNoPrefix,
-          order_no_start: Number(formData.orderNoStart) || 0,
-          whatsapp_number: formData.whatsappNumber,
-          phone: formData.phone,
-          email: formData.email,
-          website: formData.website,
-          license_no: formData.licenseNo,
-          working_hours: formData.workingHours,
-          footer_note: formData.footerNote,
-          base_fee: Number(formData.baseFee) || 0,
-          per_km_rate: Number(formData.perKmRate) || 0,
-          free_radius: Number(formData.freeRadius) || 0,
-          max_distance_km: Number(formData.maxDistanceKm) || 0,
+          lab_name: data.labName,
+          address: data.address,
+          city: data.city,
+          state: data.state,
+          pincode: data.pincode,
+          reg_no_prefix: data.regNoPrefix,
+          order_no_start: Number(data.orderNoStart) || 0,
+          whatsapp_number: data.whatsappNumber,
+          phone: data.phone,
+          email: data.email,
+          website: data.website,
+          license_no: data.licenseNo,
+          working_hours: data.workingHours,
+          footer_note: data.footerNote,
+          base_fee: Number(data.baseFee) || 0,
+          per_km_rate: Number(data.perKmRate) || 0,
+          free_radius: Number(data.freeRadius) || 0,
+          max_distance_km: Number(data.maxDistanceKm) || 0,
           // Only send write-once fields that are still open and have a value.
           ...(!savedLocation.locked && captured
             ? { latitude: captured.latitude, longitude: captured.longitude }
@@ -337,10 +361,10 @@ export default function SettingsForm({ branchId = null, branchName = "", onSaved
       }
       setCaptured(null);
       setSelected(EMPTY_SELECTION);
-      setInitialData(formData); // what's on screen is now the saved state
+      setInitialData(data); // what's on screen is now the saved state
 
       showToast("Settings saved successfully.");
-      onSaved?.(formData.labName);
+      onSaved?.(data.labName);
     } catch (err) {
       // Laravel validation errors: { errors: { field_name: ["message1", "message2"] } }
       if (err.errors) {
@@ -374,7 +398,8 @@ export default function SettingsForm({ branchId = null, branchName = "", onSaved
       onSubmit={handleSubmit}
       className="bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] w-full space-y-8"
     >
-      {branchName && (
+      {/* Admins already see the working branch in the banner at the top of the page. */}
+      {branchName && !canEdit && (
         <p className="text-sm text-teal-700 bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
           Viewing settings for <span className="font-semibold">{branchName}</span>
         </p>
@@ -409,7 +434,7 @@ export default function SettingsForm({ branchId = null, branchName = "", onSaved
         <h2 className="text-xs font-semibold text-gray-400 tracking-wide uppercase">Contact</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-          <FormField label="Phone Number" name="phone" value={formData.phone} onChange={handleChange} placeholder="0495 xxxxxxx" error={fieldErrors.phone} />
+          <FormField label="Phone Number" name="phone" value={formData.phone} onChange={handleChange} placeholder="+91 9xxxxxxxxx" error={fieldErrors.phone} />
           <FormField label="WhatsApp Sender Number" name="whatsappNumber" value={formData.whatsappNumber} onChange={handleChange} placeholder="+91 9xxxxxxxxx" error={fieldErrors.whatsappNumber} />
           <FormField label="Email Address" name="email" type="email" value={formData.email} onChange={handleChange} error={fieldErrors.email} />
           <FormField label="Website" name="website" value={formData.website} onChange={handleChange} placeholder="https://..." error={fieldErrors.website} />

@@ -514,7 +514,7 @@ export default function TestPrice() {
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="bg-teal-50/70 text-left text-gray-700">
-                  <th className="w-14 px-4 py-3 font-semibold">#</th>
+                  <th className="w-14 px-4 py-3 font-semibold">No.</th>
                   <th className="px-4 py-3 font-semibold">Test Name</th>
                   <th className="px-4 py-3 font-semibold">Category</th>
                   <th className="px-4 py-3 font-semibold">Current Price</th>

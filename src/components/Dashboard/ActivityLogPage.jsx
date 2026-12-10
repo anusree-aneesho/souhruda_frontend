@@ -122,6 +122,10 @@ export default function ActivityLogPage() {
             type,
             targetId,
             patientNumber: log.follow_up_patient_number ?? null, // ADDED
+            // ADDED: current status of the linked order / home collection request, used
+            // by ActivityItem to decide whether restricted roles (front office) may open it.
+            // Same field LatestActivities.jsx uses.
+            subjectStatus: log.subject_status ?? null,
             // ADDED: branch tag. Use the same field LatestActivities.jsx uses.
             branchName: log.branch_name ?? log.branch?.name ?? null,
           };
@@ -191,6 +195,7 @@ export default function ActivityLogPage() {
                       type={log.type}
                       targetId={log.targetId}
                       patientNumber={log.patientNumber} // ADDED
+                      subjectStatus={log.subjectStatus} // ADDED: lets front office open completed / report-ready / sent items
                       branchName={log.branchName} // ADDED
                       isLatest={false}
                       hideDate

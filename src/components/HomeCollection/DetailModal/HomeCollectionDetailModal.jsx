@@ -1,7 +1,7 @@
 // src/components/HomeCollection/DetailModal/HomeCollectionDetailModal.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Smartphone, Banknote, CreditCard } from "lucide-react";
+import { Smartphone, Banknote, CreditCard, Eye } from "lucide-react";
 import ModalShell from "../../common/Modal/ModalShell";
 import ConfirmModal from "../../Patients/modals/ConfirmModal";
 import AlertModal from "../../common/Modal/AlertModal";
@@ -311,6 +311,7 @@ export default function HomeCollectionDetailModal() {
 
   // Sample is collected, payment not recorded, and staff haven't chosen to continue unpaid.
   const needsPayment = hc?.status === "Collected" && !hc?.isPaid && !paymentDeferred;
+  const reportStage = hc?.status === "Report Ready" || hc?.status === "Sent";
   // Difference between the listed test prices and the billed tests total (package price)
   const listedAdjustment = hc
     ? Number(hc.testsTotal || 0) - hc.tests.reduce((sum, t) => sum + Number(t.price || 0), 0)
@@ -430,6 +431,13 @@ export default function HomeCollectionDetailModal() {
   function handleOpenOrder() {
     close();
     navigate(`/lab-orders/${hc.linkedOrderId}`);
+  }
+
+  function handleViewReport() {
+    close();
+    navigate(`/lab-orders/${hc.linkedOrderId}/report`, {
+      state: { from: "/home-collection", fromLabel: "Back to home collection" },
+    });
   }
 
   async function handleSendWhatsApp() {
@@ -581,9 +589,22 @@ export default function HomeCollectionDetailModal() {
                 <div className="px-6 py-5 grid grid-cols-1 md:grid-cols-[320px_1fr] gap-5 max-h-[75vh] overflow-y-auto overflow-x-hidden">
                   {/* LEFT: request info */}
                   <div className="min-w-0 space-y-3">
-                    <RequestInfoBar hc={hc} />
+                    <RequestInfoBar hc={hc} hideBarcode={reportStage} />
 
-                    {hc.sampleBarcode && (
+                            {/* Report stage: technician card sits here, under the address */}
+                            {reportStage && hc.technician && (
+                              <div className="flex items-center gap-3 border border-gray-100 bg-white rounded-lg px-4 py-3">
+                                <span className="h-9 w-9 rounded-full bg-gray-100 flex items-center justify-center text-lg">🧑</span>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-gray-900">{hc.technician.name}</p>
+                                  <p className="text-xs text-gray-400">
+                                    {hc.technician.location} · ★{hc.technician.rating}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                    {hc.sampleBarcode && !reportStage && (
                       <div className="flex justify-end">
                         <button
                           onClick={() => setLabelOpen(true)}
@@ -601,7 +622,7 @@ export default function HomeCollectionDetailModal() {
                       <p className="text-sm text-gray-500">No technician assigned yet.</p>
                     )}
 
-                    {hc.technician && (
+                    {hc.technician && !reportStage && (
                       <div className="flex items-center gap-3 border border-gray-100 rounded-lg px-4 py-3">
                         <span className="h-9 w-9 rounded-full bg-gray-100 flex items-center justify-center text-lg">
                           🧑
@@ -610,7 +631,7 @@ export default function HomeCollectionDetailModal() {
                           <p className="text-sm font-semibold text-gray-900">{hc.technician.name}</p>
                           <p className="text-xs text-gray-400">
                             {hc.technician.location} · ★{hc.technician.rating}
-                            {hc.technician.otp && (
+                            {hc.technician.otp && !reportStage && (
                               <>
                                 {" "}· OTP for patient:{" "}
                                 <span className="font-semibold text-teal-600">{hc.technician.otp}</span>
@@ -774,6 +795,15 @@ export default function HomeCollectionDetailModal() {
                         Enter results →
                       </button>
                     </>
+                  )}
+
+                  {(hc.status === "Report Ready" || hc.status === "Sent") && hc.linkedOrderId && (
+                    <button
+                      onClick={handleViewReport}
+                      className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border-2 border-teal-600 bg-white text-sm font-medium text-teal-700 hover:bg-teal-50 cursor-pointer"
+                    >
+                      <Eye size={16} /> View Report
+                    </button>
                   )}
 
                   {hc.status === "Report Ready" && (

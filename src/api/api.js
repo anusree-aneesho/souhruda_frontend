@@ -538,6 +538,13 @@ export async function markOrderPaidApi(orderId, paymentMode = "cash") {
   });
 }
 
+export async function markOrderReportSentApi(orderId, resend = false) {
+  return request(`/orders/${orderId}/mark-report-sent`, {
+    method: "PATCH",
+    body: JSON.stringify({ resend }),
+  });
+}
+
 export async function updateOrderDiscountApi(orderId, payload) {
   return request(`/orders/${orderId}/discount`, {
     method: "PATCH", // was "PUT"

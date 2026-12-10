@@ -28,6 +28,7 @@ import {
   getSettingsApi,
   getGstSettingsApi,
   markOrderPaidApi,
+  markOrderReportSentApi,
   createFollowUpApi,        // ADDED (follow-up): rename to match your api.js
   getFollowUpsForOrderApi,  // ADDED (follow-up): rename to match your api.js
 } from "../../../api/api";
@@ -173,6 +174,8 @@ export default function Report() {
   const [discount, setDiscount] = useState({ type: "percentage", value: 0 });
   const [orderDates, setOrderDates] = useState({ collected: null, reported: null });
   const [isWhatsAppOpen, setWhatsAppOpen] = useState(false);
+  const [resendInfo, setResendInfo] = useState(null); // { sentAt } while asking to send again
+  const sendingRef = useRef(false); // blocks double clicks
   const [isPreviewOpen, setPreviewOpen] = useState(false);
   // REMOVED: const [viewTest, setViewTest] = useState(null);  (now read from the URL, see below)
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -251,6 +254,26 @@ const order = existingOrder || (hasOrderState ? { orderId, ...state } : apiOrder
       })
       .catch((err) => console.error("Failed to load lab/GST settings:", err.message));
   }, []);
+
+  // Records the report as sent (updates the home collection status), then shows the popup.
+  // If it was sent before, asks first; "Send Again" calls this with resend = true.
+  async function handleSendWhatsApp(resend = false) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setResendInfo(null);
+    try {
+      const res = await markOrderReportSentApi(orderId, resend);
+      if (res?.already_sent) setResendInfo({ sentAt: res.sent_at });
+      else {
+        setWhatsAppOpen(true);
+        showToast(`Report sent to ${patient.name} via WhatsApp`);
+      }
+    } catch (err) {
+      showToast(err.message || "Couldn't send the report.", "error");
+    } finally {
+      sendingRef.current = false;
+    }
+  }
 
   // ADDED: opens the Confirm Payment popup with Cash selected by default
   function openPaymentPopup() {
@@ -822,7 +845,7 @@ async function handleDownloadPdf() {
             }
           onBill={() => setBillOpen(true)}
           onEditBill={() => setEditBillOpen(true)}
-          onWhatsApp={() => setWhatsAppOpen(true)}
+          onWhatsApp={() => handleSendWhatsApp()}
           onPrint={handlePrint}
           onDownload={() => { setDownloadError(""); setPreviewOpen(true); }}
           paymentDone={paymentDone}
@@ -852,7 +875,7 @@ className="text-sm font-medium text-teal-600 hover:underline cursor-pointer"
             )}
               <button
                 type="button"
-                onClick={() => paymentDone && setWhatsAppOpen(true)}
+                onClick={() => paymentDone && handleSendWhatsApp()}
                 disabled={!paymentDone}
                 title={paymentDone ? undefined : "Payment is pending. Collect payment to send the report."}
                 className={`${actionBtn} disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white`}
@@ -1419,6 +1442,15 @@ className="text-sm font-medium text-teal-600 hover:underline cursor-pointer"
             )}
           </div>
         </ModalShell>
+      )}
+
+      {resendInfo && (
+        <WhatsAppSentModal
+          patientName={patient.name}
+          sentAt={resendInfo.sentAt}
+          onResend={() => handleSendWhatsApp(true)}
+          onClose={() => setResendInfo(null)}
+        />
       )}
 
       {isWhatsAppOpen && (

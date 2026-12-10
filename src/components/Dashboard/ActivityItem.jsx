@@ -18,9 +18,12 @@ import CancelledOrderModal from "../LabOrders/CancelledOrderModal";
 import { getOrderApi } from "../../api/api";
 import { BranchTag } from "./TodaysOrders/StatusBadge";
 
-// Roles that can only open completed orders and report-ready home collections.
+// Roles that can only open completed orders and report-ready or sent home collections.
 // Compared after lower-casing and turning spaces/hyphens into underscores.
 const OPEN_RESTRICTED_ROLES = ["front_office"];
+
+// Home collection statuses that restricted roles are allowed to open.
+const OPENABLE_HC_STATUSES = ["report_ready", "sent"];
 
 function normalizeRole(role) {
   return String(role || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -74,19 +77,20 @@ export default function ActivityItem({ date, text, type, targetId, patientNumber
   const [cancelledOrder, setCancelledOrder] = useState(null);
   const [checkingOrder, setCheckingOrder] = useState(false);
 
-  // Front office: orders open only when Completed, home collections only when Report Ready.
-  // Everything else (patients, follow-ups) stays clickable. Unknown status = not allowed.
+  // Front office: orders open only when Completed, home collections only when
+  // Report Ready or Sent. Everything else (patients, follow-ups) stays clickable.
+  // Unknown status = not allowed.
   const isRestricted = OPEN_RESTRICTED_ROLES.includes(normalizeRole(user?.role));
   const statusAllowsOpen =
     type === "order"
       ? subjectStatus === "completed"
       : type === "homeCollection"
-        ? subjectStatus === "report_ready"
+        ? OPENABLE_HC_STATUSES.includes(subjectStatus)
         : true;
   const canOpen = !isRestricted || statusAllowsOpen;
   const blockedTitle =
     type === "homeCollection"
-      ? "Only report-ready requests can be opened"
+      ? "Only report-ready or sent requests can be opened"
       : "Only completed orders can be opened";
 
   async function handleClick() {
@@ -136,9 +140,8 @@ export default function ActivityItem({ date, text, type, targetId, patientNumber
       }
     } else if (type === "homeCollection") {
       open(targetId);
-      } else if (type === "patient") {
-  openPatient(targetId);
-
+    } else if (type === "patient") {
+      openPatient(targetId);
     } else if (type === "followUpReminder") {
       // ADDED: open the Follow-ups page filtered to this patient,
       // with this exact reminder highlighted (targetId = reminder id).
@@ -148,7 +151,6 @@ export default function ActivityItem({ date, text, type, targetId, patientNumber
       if (fromDashboard) params.set("from", "dashboard"); // ADDED: Follow-ups page shows "Back to dashboard"
       const qs = params.toString();
       navigate(qs ? `/follow-ups?${qs}` : "/follow-ups", { state: backState });
-
     } else if (type === "followUp") {
       // New entries carry the order number -> open that order's report.
       // Old entries have no order number -> open the Follow-ups page.

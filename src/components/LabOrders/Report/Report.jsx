@@ -186,6 +186,7 @@ export default function Report() {
   const iframeRef = useRef(null);
 
   const [apiOrder, setApiOrder] = useState(null); // ADDED (refresh fix): order loaded from the server
+  const [loadError, setLoadError] = useState("");
   const existingOrder = findOrderById(orderId);
   const hasOrderState = state && (state.patient || state.tests);
 const order = existingOrder || (hasOrderState ? { orderId, ...state } : apiOrder);// CHANGED: falls back to apiOrder
@@ -226,6 +227,8 @@ const order = existingOrder || (hasOrderState ? { orderId, ...state } : apiOrder
     setOrderDates({ collected: null, reported: null });
     setSignatories([]);
     setSavedPaymentMode(""); // ADDED
+    setApiOrder(null);
+    setLoadError("");
     getOrderApi(orderId)
       .then((res) => {
         if (cancelled) return;
@@ -242,7 +245,10 @@ const order = existingOrder || (hasOrderState ? { orderId, ...state } : apiOrder
           reported: res.data?.report_generated_at ?? res.data?.completed_at ?? null,
         });
       })
-      .catch((err) => console.error("Failed to load order details:", err.message));
+      .catch((err) => {
+        console.error("Failed to load order details:", err.message);
+        if (!cancelled) setLoadError(err.message || "Couldn't load this report.");
+      });
     return () => { cancelled = true; };
   }, [orderId]);
 
@@ -300,7 +306,8 @@ const order = existingOrder || (hasOrderState ? { orderId, ...state } : apiOrder
     }
   }
 
-  const patient = order?.patient || { name: "Aaa ff", age: "11", gender: "Male", regNo: "200128355" };
+  // Empty while loading — never show made-up patient details.
+  const patient = order?.patient || { name: "", age: "", gender: "", regNo: "" };
   const tests = order?.tests || [];
   // Group tests (e.g. CBC): the group row holds the price, its parameters hold the results.
   //  - results/report views list the parameters (not the group row)
@@ -796,6 +803,15 @@ async function handleDownloadPdf() {
 
   const actionBtn =
     "flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer";
+
+  // After a refresh the order is still on its way from the server.
+  if (!order) {
+    return (
+      <p className={`p-6 text-sm ${loadError ? "text-red-600" : "text-gray-400"}`}>
+        {loadError || "Loading report…"}
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-6">

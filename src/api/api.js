@@ -235,8 +235,10 @@ export async function updateGstSettingsApi(gstData, branchId) {
 
 // ── Activity Log ───────────────────────────────────────────
 
-export async function getActivityLogsApi(perPage = 5, page = 1) {
-  return request(`/activity-logs?per_page=${perPage}&page=${page}`);
+export async function getActivityLogsApi(perPage = 5, page = 1, days = null) {
+  const params = new URLSearchParams({ per_page: perPage, page });
+  if (days) params.set("days", days);
+  return request(`/activity-logs?${params.toString()}`);
 }
 
 // ── Test Category ──────────────────────────────────────────

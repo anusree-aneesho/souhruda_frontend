@@ -70,7 +70,7 @@ export default function ActivityLogPage() {
       setLoading(true);
       setError(null);
       try {
-        const result = await getActivityLogsApi(20, page);
+        const result = await getActivityLogsApi(20, page, 7);
         const rawLogs = result.data;
 
         const mapped = rawLogs.map((log, index) => {
@@ -155,7 +155,7 @@ export default function ActivityLogPage() {
         <div>
           <h1 className="text-xl font-bold text-gray-900">Activity Log</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Everything that's happened across patients, orders, and home collections.
+             Everything that's happened in the last 7 days across patients, orders, and home collections.
           </p>
         </div>
         <button

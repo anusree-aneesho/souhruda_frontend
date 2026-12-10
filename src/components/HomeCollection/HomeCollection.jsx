@@ -150,7 +150,9 @@ export default function HomeCollection() {
   const { user } = useAuth();
   // Front office sees every request, but can only open Report Ready ones.
   const isOpenRestricted = OPEN_REPORT_READY_ONLY_ROLES.includes(normalizeRole(user?.role));
-  const canOpenRequest = (req) => !isOpenRestricted || req.rawStatus === "report_ready";
+  // Front office can open requests whose report is ready or already sent.
+  const FRONT_OFFICE_OPENABLE = ["report_ready", "sent"];
+  const canOpenRequest = (req) => !isOpenRestricted || FRONT_OFFICE_OPENABLE.includes(req.rawStatus);
 
   const [rawRequests, setRawRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);

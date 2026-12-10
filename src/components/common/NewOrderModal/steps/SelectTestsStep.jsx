@@ -68,7 +68,10 @@ export default function SelectTestsStep({
             getLabTests(c.id)
               .then((r) => (r.data || []).map((t) => mapTest(t, c.id)))
               .catch((err) => {
-                console.error(`Failed to load tests for category ${c.id}:`, err.message);
+                console.error("Failed to load tests for category:", {
+                  categoryId: c.id,
+                  error: err.message
+                });
                 return [];
               })
           )

@@ -1,6 +1,6 @@
 // src/components/HomeCollection/DetailModal/HomeCollectionDetailModal.jsx
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Smartphone, Banknote, CreditCard, Eye } from "lucide-react";
 import ModalShell from "../../common/Modal/ModalShell";
 import ConfirmModal from "../../Patients/modals/ConfirmModal";
@@ -248,6 +248,7 @@ function mapDetail(r) {
 export default function HomeCollectionDetailModal() {
   const { activeId, close } = useHomeCollectionModal();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [baseHc, setBaseHc] = useState(null);
   const [localHc, setLocalHc] = useState(null);
@@ -433,12 +434,21 @@ export default function HomeCollectionDetailModal() {
     navigate(`/lab-orders/${hc.linkedOrderId}`);
   }
 
-  function handleViewReport() {
-    close();
-    navigate(`/lab-orders/${hc.linkedOrderId}/report`, {
-      state: { from: "/home-collection", fromLabel: "Back to home collection" },
-    });
-  }
+function handleViewReport() {
+  // Go back to whichever page the modal was opened from
+  const fromPath = location.pathname + location.search;
+  const fromLabel =
+    location.pathname === "/"
+      ? "Back to dashboard"
+      : location.pathname.startsWith("/home-collection")
+        ? "Back to home collection"
+        : "Back";
+
+  close();
+  navigate(`/lab-orders/${hc.linkedOrderId}/report`, {
+    state: { from: fromPath, fromLabel },
+  });
+}
 
   async function handleSendWhatsApp() {
     if (!hc.isPaid) return; // report can only be sent once payment is done

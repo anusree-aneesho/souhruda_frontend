@@ -108,7 +108,6 @@ export default function ChatPanel({ onClose }) {
         if (cancelled) return;
         const latest = data?.conversations || [];
         setConversations(latest);
-        if (latest.length) await openConversation(latest[0].id);
       } catch {
         // History unavailable — start with an empty chat.
       } finally {

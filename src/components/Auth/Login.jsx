@@ -1,9 +1,10 @@
 // src/components/Auth/Login.jsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { LogIn } from "lucide-react";
+import { LogIn, CircleAlert, TriangleAlert, MailCheck, Eye, EyeOff } from "lucide-react";
 import AuthLayout from "./AuthLayout";
 import ForgotPasswordModal from "./ForgotPasswordModal";
+import { forgotPasswordApi } from "../../api/api";
 import { useAuth } from "../../Context/AuthContext";
 
 export default function Login() {
@@ -18,6 +19,35 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isForgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [sessionMessage, setSessionMessage] = useState("");
+  const [attempts, setAttempts] = useState(null); // { email, remaining, limit }
+  const [lock, setLock] = useState(null); // { email, until }
+  const [now, setNow] = useState(() => Date.now());
+
+  const [resetLink, setResetLink] = useState(null); // { email, status }
+  const [isResending, setIsResending] = useState(false);
+  const passwordRef = useRef(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // The lock and the count belong to one email, so hide them for any other.
+  const email = identifier.trim().toLowerCase();
+  const secondsLeft =
+    lock?.email === email ? Math.max(0, Math.ceil((lock.until - now) / 1000)) : 0;
+  const isLocked = secondsLeft > 0;
+  const timeLeft = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+
+  const wrongPassword = attempts?.email === email;
+  // Warn only when two or fewer tries remain (after the 3rd wrong password).
+  const showWarning = wrongPassword && attempts.remaining <= 2;
+  const linkStatus = resetLink?.email === email ? resetLink.status : null;
+
+  useEffect(() => {
+    if (!lock) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= lock.until) clearInterval(timer);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [lock]);
 
   useEffect(() => {
     const msg = sessionStorage.getItem("souhruda_session_message");
@@ -27,9 +57,25 @@ export default function Login() {
     }
   }, []);
 
+  async function handleResend() {
+    setIsResending(true);
+    setError("");
+    try {
+      await forgotPasswordApi(identifier.trim());
+      setResetLink({ email, status: "resent" });
+    } catch {
+      setError("Could not resend the email. Please try again.");
+    } finally {
+      setIsResending(false);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isLocked) return;
     setError("");
+    setAttempts(null);
+    setResetLink(null);
 
     if (!identifier.trim() || !password.trim()) {
       setError("Enter your Front Officer ID or email, and your password.");
@@ -41,6 +87,22 @@ export default function Login() {
     setIsSubmitting(false);
 
     if (!result.success) {
+      // Like the reference design: empty the field and put the cursor back in it.
+      setPassword("");
+      passwordRef.current?.focus();
+
+      if (result.resetLink) {
+        setResetLink({ email, status: result.resetLink });
+      }
+      if (result.retryAfter) {
+        setNow(Date.now());
+        setLock({ email, until: Date.now() + result.retryAfter * 1000 });
+        return;
+      }
+      if (result.attemptsLimit) {
+        setAttempts({ email, remaining: result.attemptsRemaining });
+        return;
+      }
       setError(result.error);
       return;
     }
@@ -90,14 +152,79 @@ export default function Login() {
               Reset password?
             </button>
           </div>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Your password"
-            className="w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
-          />
+          <div className="relative">
+            <input
+              ref={passwordRef}
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              aria-invalid={wrongPassword}
+              aria-describedby="password-error"
+              className={`w-full rounded-lg border pl-3.5 pr-11 py-2.5 text-sm outline-none focus:ring-1 ${
+                wrongPassword
+                  ? "border-red-700 ring-1 ring-red-700 focus:border-red-700 focus:ring-red-700"
+                  : "border-gray-200 focus:border-teal-500 focus:ring-teal-500"
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((shown) => !shown)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute inset-y-0 right-0 flex items-center px-3.5 text-gray-400 hover:text-teal-600 cursor-pointer"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          <div id="password-error" role="alert">
+            {wrongPassword && !linkStatus && (
+              <p className="flex items-start gap-2 mt-1.5 text-sm text-red-700">
+                <CircleAlert size={16} className="shrink-0 mt-0.5" />
+                Wrong password. Try again or click "Reset password?".
+              </p>
+            )}
+          </div>
         </div>
+
+        {showWarning && !linkStatus && (
+          <p className="flex items-start gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            <TriangleAlert size={16} className="shrink-0 mt-0.5" />
+            Warning: only {attempts.remaining} {attempts.remaining === 1 ? "attempt" : "attempts"} left.
+          </p>
+        )}
+
+        {linkStatus && (
+          <div role="status" className="flex items-start gap-2 text-sm text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">
+            <MailCheck size={16} className="shrink-0 mt-0.5" />
+            <div>
+              {linkStatus === "sent" &&
+                "If this email is registered, a password reset link has been sent to it. Please check your inbox."}
+              {linkStatus === "already_sent" && (
+                <>
+                  A password reset email has already been sent, please check your
+                  inbox. Do you want us to resend it?
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    disabled={isResending}
+                    className="block mt-1.5 font-semibold text-teal-700 underline cursor-pointer disabled:opacity-60"
+                  >
+                    {isResending ? "Sending..." : "Resend email"}
+                  </button>
+                </>
+              )}
+              {linkStatus === "resent" &&
+                "If this email is registered, a new reset link has been sent. Please check your inbox."}
+            </div>
+          </div>
+        )}
+
+        {isLocked && (
+          <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            Too many wrong attempts. Try again in{" "}
+            <span className="font-medium tabular-nums">{timeLeft}</span>
+          </p>
+        )}
 
         {error && (
           <p className="text-sm text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
@@ -107,7 +234,7 @@ export default function Login() {
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLocked}
           className="w-full flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700 transition-colors disabled:opacity-60 cursor-pointer"
         >
           <LogIn size={16} />

@@ -53,6 +53,7 @@ export async function request(endpoint, options = {}) {
       "Something went wrong. Please try again.";
     const err = new Error(message);
     if (data.errors) err.errors = data.errors;
+    err.data = data;
     throw err;
   }
 

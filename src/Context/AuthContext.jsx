@@ -130,6 +130,10 @@ export function AuthProvider({ children }) {
       return {
         success: false,
         error: error.message || "Login failed. Please try again.",
+        retryAfter: error.data?.retry_after,
+        resetLink: error.data?.reset_link,
+        attemptsRemaining: error.data?.attempts_remaining,
+        attemptsLimit: error.data?.attempts_limit,
       };
     }
   }

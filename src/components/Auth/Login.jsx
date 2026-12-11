@@ -1,7 +1,7 @@
 // src/components/Auth/Login.jsx
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { LogIn, CircleAlert, TriangleAlert, MailCheck, Eye, EyeOff } from "lucide-react";
+import { LogIn, CircleAlert, TriangleAlert, MailCheck } from "lucide-react";
 import AuthLayout from "./AuthLayout";
 import ForgotPasswordModal from "./ForgotPasswordModal";
 import { forgotPasswordApi } from "../../api/api";
@@ -26,7 +26,6 @@ export default function Login() {
   const [resetLink, setResetLink] = useState(null); // { email, status }
   const [isResending, setIsResending] = useState(false);
   const passwordRef = useRef(null);
-  const [showPassword, setShowPassword] = useState(false);
 
   // The lock and the count belong to one email, so hide them for any other.
   const email = identifier.trim().toLowerCase();
@@ -152,30 +151,20 @@ export default function Login() {
               Reset password?
             </button>
           </div>
-          <div className="relative">
-            <input
-              ref={passwordRef}
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              aria-invalid={wrongPassword}
-              aria-describedby="password-error"
-              className={`w-full rounded-lg border pl-3.5 pr-11 py-2.5 text-sm outline-none focus:ring-1 ${
-                wrongPassword
-                  ? "border-red-700 ring-1 ring-red-700 focus:border-red-700 focus:ring-red-700"
-                  : "border-gray-200 focus:border-teal-500 focus:ring-teal-500"
-              }`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((shown) => !shown)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute inset-y-0 right-0 flex items-center px-3.5 text-gray-400 hover:text-teal-600 cursor-pointer"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
+          <input
+            ref={passwordRef}
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            aria-invalid={wrongPassword}
+            aria-describedby="password-error"
+            className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:ring-1 ${
+              wrongPassword
+                ? "border-red-700 ring-1 ring-red-700 focus:border-red-700 focus:ring-red-700"
+                : "border-gray-200 focus:border-teal-500 focus:ring-teal-500"
+            }`}
+          />
           <div id="password-error" role="alert">
             {wrongPassword && !linkStatus && (
               <p className="flex items-start gap-2 mt-1.5 text-sm text-red-700">

@@ -131,7 +131,7 @@ export default function TestPerformanceReport({ onBack }) {
         <CompactStat
           label="Avg. Turnaround"
           value={formatTurnaround(data?.summary?.avg_turnaround_hours)}
-          sublabel="Order to result entered"
+          sublabel="Sample to result entered"
           icon={Timer}
           color="blue"
         />

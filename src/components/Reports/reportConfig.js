@@ -110,7 +110,9 @@ export const REPORT_CATEGORIES = [
     description: "How individual tests are performing.",
     icon: FlaskConical,
     color: "bg-cyan-50 text-cyan-600",
-    quickView: TestsQuickTable, 
+    quickView: TestsQuickTable,
+    // "View full report" on the Top Tests table opens Test Volume (same ranking).
+    viewAllKey: "test-volume",
     items: [
       {
         key: "test-performance",

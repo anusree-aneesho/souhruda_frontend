@@ -13,7 +13,11 @@ export default function Login() {
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
 
-  const [identifier, setIdentifier] = useState("");
+  // NEW: read the email saved by ChangePassword
+  const [savedEmail] = useState(
+    () => sessionStorage.getItem("souhruda_login_email") || ""
+  );
+  const [identifier, setIdentifier] = useState(savedEmail); // NEW: starts with savedEmail
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,6 +53,8 @@ export default function Login() {
   }, [lock]);
 
   useEffect(() => {
+    sessionStorage.removeItem("souhruda_login_email"); // NEW: use it only once
+
     const msg = sessionStorage.getItem("souhruda_session_message");
     if (msg) {
       setSessionMessage(msg);
@@ -129,7 +135,7 @@ export default function Login() {
             Email
           </label>
           <input
-            autoFocus
+            autoFocus={!savedEmail} // NEW
             type="email"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
@@ -153,7 +159,9 @@ export default function Login() {
           </div>
           <input
             ref={passwordRef}
+            autoFocus={Boolean(savedEmail)} // NEW
             type="password"
+            autoComplete={savedEmail ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"

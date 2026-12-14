@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
           staffId: backendUser.staff_id ?? null,
           branch: backendUser.branch ?? null,
           initials: getInitials(backendUser.name),
+          mustChangePassword: backendUser.must_change_password,
         };
 
         setUser(sessionUser);
@@ -113,6 +114,7 @@ export function AuthProvider({ children }) {
         staffId: backendUser.staff_id ?? null,
         branch: backendUser.branch ?? null,
         initials: getInitials(backendUser.name),
+        mustChangePassword: backendUser.must_change_password,
       };
 
       localStorage.setItem(TOKEN_KEY, data.token);

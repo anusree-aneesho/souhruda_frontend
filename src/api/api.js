@@ -1110,3 +1110,13 @@ export async function createFollowUpApi(payload) {
 export async function getSidebarCountsApi() {
   return request("/sidebar-counts");
 }
+
+
+// change login password
+
+export async function changePasswordApi(payload) {
+  return request("/change-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

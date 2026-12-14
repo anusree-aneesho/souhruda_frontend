@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../Context/AuthContext";
-import { LogOut, KeyRound } from "lucide-react";
+import { LogOut, KeyRound, CircleCheck, CircleAlert, Clock } from "lucide-react";
 import { requestProfilePasswordResetApi } from "../../../api/api";
 import ConfirmModal from "../../Patients/modals/ConfirmModal";
 import BranchFilter from "../BranchFilter";
@@ -15,6 +15,26 @@ function useLiveClock() {
     return () => clearInterval(id);
   }, []);
   return now;
+}
+
+const RESET_NOTICE_STYLES = {
+  success: { Icon: CircleCheck, className: "bg-teal-50 border-teal-200 text-teal-800" },
+  limit: { Icon: Clock, className: "bg-amber-50 border-amber-200 text-amber-800" },
+  error: { Icon: CircleAlert, className: "bg-red-50 border-red-200 text-red-700" },
+};
+
+function ResetNotice({ type, text }) {
+  const { Icon, className } = RESET_NOTICE_STYLES[type];
+
+  return (
+    <div
+      role="status"
+      className={`mx-3 my-1 flex items-start gap-2 rounded-md border px-3 py-2 text-xs ${className}`}
+    >
+      <Icon size={14} className="mt-px shrink-0" />
+      <span>{text}</span>
+    </div>
+  );
 }
 
 export default function TopbarActions() {
@@ -31,7 +51,7 @@ export default function TopbarActions() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const [sendingReset, setSendingReset] = useState(false);
-  const [resetMessage, setResetMessage] = useState("");
+  const [resetNotice, setResetNotice] = useState(null); // { type, text }
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   useEffect(() => {
@@ -51,12 +71,16 @@ export default function TopbarActions() {
 
   async function handleResetPassword() {
     setSendingReset(true);
-    setResetMessage("");
+    setResetNotice(null);
     try {
       await requestProfilePasswordResetApi();
-      setResetMessage("Reset link sent to your email.");
+      setResetNotice({ type: "success", text: "Reset link sent to your email." });
     } catch (err) {
-      setResetMessage(err.message || "Failed to send reset link.");
+      setResetNotice(
+        /too many/i.test(err.message)
+          ? { type: "limit", text: "Too many requests. Please try again in a few minutes." }
+          : { type: "error", text: err.message || "Failed to send reset link." }
+      );
     } finally {
       setSendingReset(false);
     }
@@ -99,9 +123,7 @@ export default function TopbarActions() {
               {sendingReset ? "Sending..." : "Reset Password"}
             </button>
 
-            {resetMessage && (
-              <p className="px-4 py-1.5 text-xs text-gray-500">{resetMessage}</p>
-            )}
+            {resetNotice && <ResetNotice {...resetNotice} />}
 
             <button
               onClick={() => {

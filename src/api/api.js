@@ -16,17 +16,19 @@ export function activeBranchHeader() {
 }
 
 export async function request(endpoint, options = {}) {
-  const token = localStorage.getItem("souhruda_auth_token");
+  const wasLoggedIn = Boolean(localStorage.getItem("souhruda_auth_user"));
   const isFormData = options.body instanceof FormData;
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    // Sends the HttpOnly login cookie; scripts never see the token itself.
+    credentials: "include",
     headers: {
+      "X-Requested-With": "XMLHttpRequest",
       // Let the browser set "Content-Type: multipart/form-data; boundary=..."
       // itself when sending a file — setting it manually breaks the boundary.
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       Accept: "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...activeBranchHeader(),
       ...options.headers,
     },
@@ -34,9 +36,8 @@ export async function request(endpoint, options = {}) {
 
   const data = await response.json().catch(() => ({}));
 
-  if (response.status === 401 && token) {
+  if (response.status === 401 && wasLoggedIn) {
     // Session expired (or token invalid) — clear it and redirect with a message
-    localStorage.removeItem("souhruda_auth_token");
     localStorage.removeItem("souhruda_auth_user");
     sessionStorage.setItem(
       "souhruda_session_message",

@@ -9,7 +9,9 @@ import { getSelectedBranch, clearSelectedBranch } from "../utils/selectedBranch"
 const AuthContext = createContext(null);
 
 const STORAGE_KEY = "souhruda_auth_user";
-const TOKEN_KEY = "souhruda_auth_token";
+
+// Older versions kept the login token here; remove any copy left behind.
+localStorage.removeItem("souhruda_auth_token");
 
 export function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -29,9 +31,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     async function restoreSession() {
-      const token = localStorage.getItem(TOKEN_KEY);
-
-      if (!token) {
+      // Never logged in on this browser: nothing to restore.
+      if (!localStorage.getItem(STORAGE_KEY)) {
         setIsLoading(false);
         return;
       }
@@ -72,7 +73,6 @@ export function AuthProvider({ children }) {
       } catch (error) {
         console.error("Failed to restore authentication:", error);
 
-        localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(STORAGE_KEY);
         setUser(null);
       } finally {
@@ -115,7 +115,6 @@ export function AuthProvider({ children }) {
         initials: getInitials(backendUser.name),
       };
 
-      localStorage.setItem(TOKEN_KEY, data.token);
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify(sessionUser)
@@ -146,7 +145,6 @@ export function AuthProvider({ children }) {
     } finally {
       setUser(null);
       localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(TOKEN_KEY);
       // Next person to log in on this browser starts with no branch picked.
       clearSelectedBranch();
     }

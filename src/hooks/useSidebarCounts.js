@@ -26,7 +26,7 @@ export default function useSidebarCounts() {
 
     function load() {
       // Not logged in (e.g. on the login page): nothing to fetch
-      if (!localStorage.getItem("souhruda_auth_token")) return;
+      if (!localStorage.getItem("souhruda_auth_user")) return;
 
       getSidebarCountsApi()
         .then((res) => {

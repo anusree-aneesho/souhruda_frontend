@@ -77,12 +77,12 @@ function storedNameFromUrl(url) {
 // Attachments are login-protected, so they are fetched with the token and
 // shown from a temporary object URL instead of a plain <img src>.
 async function fetchAttachmentBlob(url) {
-  const token = localStorage.getItem("souhruda_auth_token");
   const response = await fetch(
     `${API_BASE_URL}/assistant/uploads/${encodeURIComponent(storedNameFromUrl(url))}`,
     {
+      credentials: "include",
       headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        "X-Requested-With": "XMLHttpRequest",
         ...activeBranchHeader(),
       },
     }

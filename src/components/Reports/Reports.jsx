@@ -43,7 +43,7 @@ export default function Reports() {
           onSelect={(key) => navigate(`/reports/${category.key}/${key}`)}
         />
         {category.quickView && (
-          <category.quickView key={branchKey} onViewAll={() => navigate(`/reports/${category.key}/${category.items[0].key}`)} />
+          <category.quickView key={branchKey} onViewAll={() => navigate(`/reports/${category.key}/${category.viewAllKey ?? category.items[0].key}`)} />
         )}
       </div>
     );

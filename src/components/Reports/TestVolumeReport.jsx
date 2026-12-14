@@ -1,7 +1,6 @@
 // src/components/Reports/TestVolumeReport.jsx
 import { useState, useEffect, useCallback } from "react";
 import { ListOrdered, FlaskConical, Trophy, ClipboardList } from "lucide-react";
-import StatCard from "../common/StatCard";
 import ReportToolbar from "./shared/ReportToolbar";
 import { todayIso, daysAgoIso } from "./shared/format";
 import { exportToCsv, exportToPdf } from "../../utils/reportExport";
@@ -9,6 +8,30 @@ import { getTestVolumeReportApi } from "../../api/api";
 import Pagination from "./shared/Pagination";
 
 const PAGE_SIZE = 10;
+
+// Compact summary card (same as the other test reports; the shared StatCard is taller).
+const ICON_COLORS = {
+  amber: "bg-amber-500",
+  teal: "bg-teal-600",
+  blue: "bg-blue-600",
+};
+
+function CompactStat({ label, value, sublabel, icon: Icon, color = "teal" }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-[0_1px_3px_rgba(0,0,0,0.06)] px-4 py-3 flex items-start gap-3 min-w-0">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-gray-500">{label}</p>
+        <p className="mt-1 text-xl font-bold text-gray-900 tabular-nums">{value}</p>
+        {sublabel && <div className="mt-0.5 text-xs text-gray-400 min-w-0">{sublabel}</div>}
+      </div>
+      {Icon && (
+        <span className={`shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-white ${ICON_COLORS[color] || ICON_COLORS.teal}`}>
+          <Icon size={16} />
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function TestVolumeReport({ onBack }) {
   const [dateFrom, setDateFrom] = useState(daysAgoIso(30));
@@ -44,12 +67,24 @@ export default function TestVolumeReport({ onBack }) {
 
   const rows = data?.rows || [];
   const topVolume = rows[0]?.volume || 1;
+  const totalVolume = Number(data?.summary?.total_tests_ordered || 0);
+  const share = (r) => (totalVolume > 0 ? (Number(r.volume) / totalVolume) * 100 : 0);
+
+  // Top Test card: order count is the big number, the test name sits below it
+  // (shortened with "…" when too long, full name on hover).
+  const topName = data?.summary?.top_test ?? null;
+  const topVolumeValue = data?.summary?.top_test_volume;
+  const topSublabel = topName ? (
+    <span className="block truncate font-medium text-gray-700" title={topName}>
+      {topName}
+    </span>
+  ) : undefined;
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const headers = ["Rank", "Test", "Category", "Volume"];
-  const csvRows = rows.map((r, i) => [i + 1, r.test_name, r.category || "", r.volume]);
+  const headers = ["Rank", "Test", "Category", "Volume", "Share (%)"];
+  const csvRows = rows.map((r, i) => [i + 1, r.test_name, r.category || "", r.volume, share(r).toFixed(1)]);
 
   return (
     <div className="space-y-6">
@@ -70,25 +105,29 @@ export default function TestVolumeReport({ onBack }) {
         <p className="rounded-lg bg-red-50 border border-red-100 px-3 py-2 text-sm text-red-600">{error}</p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
+      <p className="text-xs text-gray-400 -mt-2">
+        Each test is counted once per order. Tests inside a group or package (like CBC) are counted individually; the group itself is not. Cancelled orders are excluded.
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <CompactStat
           label="Tests Ordered"
           value={data?.summary?.total_tests_ordered ?? "—"}
           sublabel="In selected range"
           icon={ListOrdered}
           color="amber"
         />
-        <StatCard
+        <CompactStat
           label="Distinct Tests"
           value={data?.summary?.distinct_tests ?? "—"}
           sublabel="Different tests ordered"
           icon={FlaskConical}
           color="teal"
         />
-        <StatCard
+        <CompactStat
           label="Top Test"
-          value={data?.summary?.top_test ?? "—"}
-          sublabel={data?.summary?.top_test_volume != null ? `${data.summary.top_test_volume} orders` : undefined}
+          value={topVolumeValue != null ? `${topVolumeValue} ${Number(topVolumeValue) === 1 ? "order" : "orders"}` : "—"}
+          sublabel={topSublabel}
           icon={Trophy}
           color="blue"
         />
@@ -103,12 +142,13 @@ export default function TestVolumeReport({ onBack }) {
                 <th className="px-4 py-3">Test</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3 text-right">Volume</th>
+                <th className="px-4 py-3 text-right">Share</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-14 text-center text-gray-400">
+                  <td colSpan={5} className="px-4 py-14 text-center text-gray-400">
                     <div className="flex flex-col items-center gap-2">
                       <span className="h-6 w-6 rounded-full border-2 border-gray-200 border-t-teal-600 animate-spin" />
                       <span className="text-sm">Loading test volume…</span>
@@ -117,7 +157,7 @@ export default function TestVolumeReport({ onBack }) {
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-14 text-center text-gray-400">
+                  <td colSpan={5} className="px-4 py-14 text-center text-gray-400">
                     <div className="flex flex-col items-center gap-2">
                       <ClipboardList size={28} className="text-gray-300" />
                       <span className="text-sm font-medium text-gray-500">No tests in this range</span>
@@ -146,6 +186,7 @@ export default function TestVolumeReport({ onBack }) {
                       </td>
                       <td className="px-4 py-3 text-gray-500">{r.category || "—"}</td>
                       <td className="px-4 py-3 text-right font-semibold text-gray-900 tabular-nums">{r.volume}</td>
+                      <td className="px-4 py-3 text-right text-gray-500 tabular-nums">{share(r).toFixed(1)}%</td>
                     </tr>
                   );
                 })

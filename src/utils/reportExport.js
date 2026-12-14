@@ -31,19 +31,28 @@ export function exportToCsv(filename, headers, rows) {
   URL.revokeObjectURL(url);
 }
 
+// Report values come from user input (patient names and so on), so they must
+// never be treated as HTML.
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 export function exportToPdf(title, headers, rows) {
   const printWindow = window.open("", "_blank", "width=900,height=700");
   if (!printWindow) return;
 
   const tableRows = rows
-    .map((row) => `<tr>${row.map((cell) => `<td>${cell ?? ""}</td>`).join("")}</tr>`)
+    .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`)
     .join("");
 
   printWindow.document.write(`
     <!DOCTYPE html>
     <html>
       <head>
-        <title>${title}</title>
+        <title>${escapeHtml(title)}</title>
         <meta charset="utf-8" />
         <style>
           body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; padding: 24px; color: #1f2937; }
@@ -55,10 +64,10 @@ export function exportToPdf(title, headers, rows) {
         </style>
       </head>
       <body>
-        <h1>${title}</h1>
+        <h1>${escapeHtml(title)}</h1>
         <p class="meta">Generated ${new Date().toLocaleString()}</p>
         <table>
-          <thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
+          <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
       </body>

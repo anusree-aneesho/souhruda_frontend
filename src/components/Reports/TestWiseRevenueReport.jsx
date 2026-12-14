@@ -1,7 +1,6 @@
 // src/components/Reports/TestWiseRevenueReport.jsx
 import { useState, useEffect, useCallback } from "react";
 import { IndianRupee, FlaskConical, Trophy, ClipboardList } from "lucide-react";
-import StatCard from "../common/StatCard";
 import ReportToolbar from "./shared/ReportToolbar";
 import { todayIso, daysAgoIso } from "./shared/format";
 import { exportToCsv, exportToPdf } from "../../utils/reportExport";
@@ -9,6 +8,30 @@ import { getTestWiseRevenueReportApi } from "../../api/api";
 import Pagination from "./shared/Pagination";
 
 const PAGE_SIZE = 10;
+
+// Compact summary card for this report only (the shared StatCard is taller).
+const ICON_COLORS = {
+  amber: "bg-amber-500",
+  teal: "bg-teal-600",
+  blue: "bg-blue-600",
+};
+
+function CompactStat({ label, value, sublabel, icon: Icon, color = "teal" }) {
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-[0_1px_3px_rgba(0,0,0,0.06)] px-4 py-3 flex items-start gap-3 min-w-0">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-gray-500">{label}</p>
+        <p className="mt-1 text-xl font-bold text-gray-900 tabular-nums">{value}</p>
+        {sublabel && <div className="mt-0.5 text-xs text-gray-400 min-w-0">{sublabel}</div>}
+      </div>
+      {Icon && (
+        <span className={`shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-white ${ICON_COLORS[color] || ICON_COLORS.teal}`}>
+          <Icon size={16} />
+        </span>
+      )}
+    </div>
+  );
+}
 
 const inr = (n) =>
   `₹${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -54,6 +77,24 @@ export default function TestWiseRevenueReport({ onBack }) {
 
   const share = (r) => (totalRevenue > 0 ? (Number(r.revenue) / totalRevenue) * 100 : 0);
 
+  // Top Earner card: amount is the big number, the test name sits below it
+  // (shortened with "…" when too long, full name on hover).
+  const topName = data?.summary?.top_test ?? null;
+  const topAmount = data?.summary?.top_test_revenue;
+  const topRow = rows.find((r) => r.test_name === topName);
+  const topSublabel = topName ? (
+    <span className="block min-w-0">
+      <span className="block truncate font-medium text-gray-700" title={topName}>
+        {topName}
+      </span>
+      {topRow && (
+        <span className="block text-gray-400">
+          {share(topRow).toFixed(1)}% of revenue · {topRow.orders} {Number(topRow.orders) === 1 ? "order" : "orders"}
+        </span>
+      )}
+    </span>
+  ) : undefined;
+
   const headers = ["Rank", "Test", "Category", "Orders", "Revenue (₹)", "Share (%)"];
   const csvRows = rows.map((r, i) => [
     i + 1,
@@ -87,25 +128,25 @@ export default function TestWiseRevenueReport({ onBack }) {
         Revenue is the test price at the time of order, before discount and GST. Cancelled orders are excluded.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <CompactStat
           label="Total Test Revenue"
           value={data?.summary ? inr(data.summary.total_revenue) : "—"}
           sublabel="In selected range"
           icon={IndianRupee}
           color="amber"
         />
-        <StatCard
+        <CompactStat
           label="Distinct Tests"
           value={data?.summary?.distinct_tests ?? "—"}
           sublabel="Tests that earned revenue"
           icon={FlaskConical}
           color="teal"
         />
-        <StatCard
+        <CompactStat
           label="Top Earner"
-          value={data?.summary?.top_test ?? "—"}
-          sublabel={data?.summary?.top_test_revenue != null ? inr(data.summary.top_test_revenue) : undefined}
+          value={topAmount != null ? inr(topAmount) : "—"}
+          sublabel={topSublabel}
           icon={Trophy}
           color="blue"
         />

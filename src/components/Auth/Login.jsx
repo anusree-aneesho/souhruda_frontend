@@ -154,7 +154,7 @@ export default function Login() {
               onClick={() => setForgotPasswordOpen(true)}
               className="text-xs font-medium text-teal-600 hover:underline cursor-pointer"
             >
-              Reset password?
+              Forgot password?
             </button>
           </div>
           <input
@@ -177,7 +177,7 @@ export default function Login() {
             {wrongPassword && !linkStatus && (
               <p className="flex items-start gap-2 mt-1.5 text-sm text-red-700">
                 <CircleAlert size={16} className="shrink-0 mt-0.5" />
-                Wrong password. Try again or click "Reset password?".
+                Wrong password. Try again or click "Forgot password?".
               </p>
             )}
           </div>

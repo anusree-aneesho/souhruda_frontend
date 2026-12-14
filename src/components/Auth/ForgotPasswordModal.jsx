@@ -31,7 +31,7 @@ export default function ForgotPasswordModal({ onClose }) {
   }
 
   return (
-    <ModalShell title="Reset Password" onClose={onClose} maxWidth="max-w-sm">
+    <ModalShell title="Forgot Password" onClose={onClose} maxWidth="max-w-sm">
       {isSent ? (
         <div className="px-6 py-5 space-y-4">
           <p className="text-sm text-gray-600">

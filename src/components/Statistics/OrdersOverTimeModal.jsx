@@ -14,6 +14,24 @@ function statusLabel(s) {
   return (s || "").split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
+// The server returns at most 100 orders per page, so the latest 500 are
+// fetched as up to 5 pages.
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5;
+
+async function loadRecentOrders() {
+  const first = await getOrdersApi({ per_page: PAGE_SIZE });
+  const pages = Math.min(first.last_page || 1, MAX_PAGES);
+
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, i) =>
+      getOrdersApi({ per_page: PAGE_SIZE, page: i + 2 })
+    )
+  );
+
+  return [first, ...rest].flatMap((res) => res.data || []);
+}
+
 export default function OrdersOverTimeModal({ initialRange = "Today", onClose }) {
   
   const [range, setRange] = useState(initialRange);
@@ -24,9 +42,9 @@ export default function OrdersOverTimeModal({ initialRange = "Today", onClose })
   useEffect(() => {
     let cancelled = false;
 
-    getOrdersApi({ per_page: 500 })
-      .then((res) => {
-        if (!cancelled) setAllOrders(res.data || []);
+    loadRecentOrders()
+      .then((rows) => {
+        if (!cancelled) setAllOrders(rows);
       })
       .catch(() => {
         if (!cancelled) setAllOrders([]);

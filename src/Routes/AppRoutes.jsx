@@ -27,7 +27,6 @@ import TestConfiguration from "../components/SettingPage/TestConfiguration/TestC
 import Stock from "../components/SettingPage/Stock";
 import RequireRole from "../components/common/RequireRole";
 import Reports from "../components/Reports/Reports";
-import ChangePassword from "../components/Auth/ChangePassword";
 
 export default function AppRoutes() {
   return (
@@ -37,7 +36,7 @@ export default function AppRoutes() {
 
       
       <Route element={<ProtectedRoute />}>
-      <Route path="/change-password" element={<ChangePassword />} />
+      <Route path="/change-password" element={<ResetPassword firstLogin />} />
         <Route element={<MainLayout />}>
           <Route path="/" element={<RemountOnBranchChange><Dashboard /></RemountOnBranchChange>} />
           <Route path="/lab-orders" element={<LabOrders />} />

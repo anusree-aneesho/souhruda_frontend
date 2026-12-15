@@ -1,7 +1,7 @@
 // src/components/Auth/Login.jsx
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { LogIn, CircleAlert, TriangleAlert, MailCheck } from "lucide-react";
+import { LogIn, CircleAlert, TriangleAlert, MailCheck, Eye, EyeOff } from "lucide-react";
 import AuthLayout from "./AuthLayout";
 import ForgotPasswordModal from "./ForgotPasswordModal";
 import { forgotPasswordApi } from "../../api/api";
@@ -13,12 +13,13 @@ export default function Login() {
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || "/";
 
-  // NEW: read the email saved by ChangePassword
+  // Email saved after a password change
   const [savedEmail] = useState(
     () => sessionStorage.getItem("souhruda_login_email") || ""
   );
-  const [identifier, setIdentifier] = useState(savedEmail); // NEW: starts with savedEmail
+  const [identifier, setIdentifier] = useState(savedEmail);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isForgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -53,7 +54,7 @@ export default function Login() {
   }, [lock]);
 
   useEffect(() => {
-    sessionStorage.removeItem("souhruda_login_email"); // NEW: use it only once
+    sessionStorage.removeItem("souhruda_login_email"); // use it only once
 
     const msg = sessionStorage.getItem("souhruda_session_message");
     if (msg) {
@@ -118,9 +119,6 @@ export default function Login() {
     <AuthLayout>
       <div className="mb-6">
         <h1 className="text-xl font-bold text-gray-900">Sign in</h1>
-        {/* <p className="text-sm text-gray-500 mt-1">
-          Sign in with your authorized credentials to continue.
-        </p> */}
       </div>
 
       {sessionMessage && (
@@ -135,7 +133,7 @@ export default function Login() {
             Email
           </label>
           <input
-            autoFocus={!savedEmail} // NEW
+            autoFocus={!savedEmail}
             type="email"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
@@ -157,22 +155,34 @@ export default function Login() {
               Forgot password?
             </button>
           </div>
-          <input
-            ref={passwordRef}
-            autoFocus={Boolean(savedEmail)} // NEW
-            type="password"
-            autoComplete={savedEmail ? "new-password" : "current-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            aria-invalid={wrongPassword}
-            aria-describedby="password-error"
-            className={`w-full rounded-lg border px-3.5 py-2.5 text-sm outline-none focus:ring-1 ${
-              wrongPassword
-                ? "border-red-700 ring-1 ring-red-700 focus:border-red-700 focus:ring-red-700"
-                : "border-gray-200 focus:border-teal-500 focus:ring-teal-500"
-            }`}
-          />
+
+          <div className="relative">
+            <input
+              ref={passwordRef}
+              autoFocus={Boolean(savedEmail)}
+              type={showPassword ? "text" : "password"}
+              autoComplete={savedEmail ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              aria-invalid={wrongPassword}
+              aria-describedby="password-error"
+              className={`w-full rounded-lg border pl-3.5 pr-10 py-2.5 text-sm outline-none focus:ring-1 [&::-ms-reveal]:hidden ${
+                wrongPassword
+                  ? "border-red-700 ring-1 ring-red-700 focus:border-red-700 focus:ring-red-700"
+                  : "border-gray-200 focus:border-teal-500 focus:ring-teal-500"
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 cursor-pointer"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+
           <div id="password-error" role="alert">
             {wrongPassword && !linkStatus && (
               <p className="flex items-start gap-2 mt-1.5 text-sm text-red-700">

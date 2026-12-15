@@ -91,7 +91,7 @@ export default function ResetPassword({ firstLogin = false }) {
                   minLength={8}
                   value={form[name]}
                   onChange={(e) => setForm({ ...form, [name]: e.target.value })}
-                  className="w-full rounded-lg border border-gray-200 pl-3.5 pr-10 py-2.5 text-sm outline-none focus:border-teal-500"
+                  className="w-full rounded-lg border border-gray-200 pl-3.5 pr-10 py-2.5 text-sm outline-none focus:border-teal-500 [&::-ms-reveal]:hidden"
                 />
                 <button
                   type="button"

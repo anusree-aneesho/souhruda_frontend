@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { getSidebarCountsApi } from "../api/api";
 import { useViewBranch } from "../utils/selectedBranch";
+import startPolling from "../utils/startPolling";
 
 const EMPTY_COUNTS = {
   followUpsOverdue: 0,
@@ -44,13 +45,11 @@ export default function useSidebarCounts() {
     }
 
     load();
-    const timer = setInterval(load, REFRESH_MS);
-    window.addEventListener("focus", load);
+    const stopPolling = startPolling(load, REFRESH_MS);
 
     return () => {
       cancelled = true;
-      clearInterval(timer);
-      window.removeEventListener("focus", load);
+      stopPolling();
     };
   }, [pathname, view]);
 

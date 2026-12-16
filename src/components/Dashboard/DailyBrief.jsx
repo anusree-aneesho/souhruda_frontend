@@ -4,8 +4,9 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getDailyBriefApi } from "../../api/insightsApi";
+import startPolling from "../../utils/startPolling";
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 120_000; // pauses while the browser tab is hidden
 
 // Cancelled orders are shown as plain text, not a link.
 function isCancelled(s) {
@@ -32,10 +33,10 @@ export default function DailyBrief() {
     }
 
     load();
-    const id = setInterval(load, REFRESH_MS);
+    const stopPolling = startPolling(load, REFRESH_MS);
     return () => {
       cancelled = true;
-      clearInterval(id);
+      stopPolling();
     };
   }, []);
 

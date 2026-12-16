@@ -12,9 +12,10 @@ import {
   markNotificationReadApi,
   markAllNotificationsReadApi,
 } from "../../../api/insightsApi";
+import startPolling from "../../../utils/startPolling";
 
 const SEEN_KEY = "souhruda_critical_seen_ids";
-const REFRESH_MS = 15_000; // short, so new notifications pop up within seconds
+const REFRESH_MS = 30_000; // pauses while the tab is hidden
 const TOAST_MS = 8_000; // how long a pop-up box stays on screen
 const MAX_TOASTS = 3;
 
@@ -272,10 +273,10 @@ export default function CriticalAlertsBell() {
     // Deferred one tick so the first fetch doesn't set state synchronously
     // inside the effect body (react-hooks/set-state-in-effect).
     const first = setTimeout(load, 0);
-    const id = setInterval(load, REFRESH_MS);
+    const stopPolling = startPolling(load, REFRESH_MS);
     return () => {
       clearTimeout(first);
-      clearInterval(id);
+      stopPolling();
     };
   }, [load]);
 

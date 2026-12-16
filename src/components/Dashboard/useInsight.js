@@ -1,9 +1,11 @@
 // src/components/Dashboard/useInsight.js
 // Loads an insight from the AI service (via Laravel) and refreshes it.
 // Keeps showing the last good data if a refresh fails.
+// Refreshing pauses while the browser tab is hidden.
 import { useEffect, useState } from "react";
+import startPolling from "../../utils/startPolling";
 
-export default function useInsight(fetcher, refreshMs = 60_000) {
+export default function useInsight(fetcher, refreshMs = 120_000) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -23,10 +25,10 @@ export default function useInsight(fetcher, refreshMs = 60_000) {
     }
 
     load();
-    const id = setInterval(load, refreshMs);
+    const stopPolling = startPolling(load, refreshMs);
     return () => {
       cancelled = true;
-      clearInterval(id);
+      stopPolling();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
